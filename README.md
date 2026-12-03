@@ -27,6 +27,7 @@ npx expo lint      # lint
 | `assignment-1` | Static home shell |
 | `assignment-2` | Controlled search + reusable category grid |
 | `assignment-3` | Stack + Tabs + dynamic category detail screen |
+| `assignment-4` | Typed products + category filtering + reusable product card |
 
 ### Assignment 1 — Static home shell
 
@@ -54,3 +55,12 @@ npx expo lint      # lint
 - Category screen reads the id with typed `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find(item => item.id === id)`.
 - Header title is `category?.name ?? 'Category'`; a valid category shows its name and a "Products coming next" placeholder.
 - Invalid ids such as `/category/999` show "Category not found" with a Back to Home button — no crash.
+
+### Assignment 4 — Product data and reusable cards
+
+- New `src/data/products.ts` exports the `Product` type `{ id, categoryId, name, price, quantity, image }` and **14 campus products** — at least 2 in each of 5 categories. Every `categoryId` matches a real `Category.id`; Lab Supplies (`'6'`) is intentionally empty.
+- `price` is a `number` in data; the `₹` symbol is only added in the UI. `quantity` is the pack size (e.g. `Pack of 5`), not a cart count.
+- New reusable `src/components/ProductCard.tsx` — props `product: Product` and `onAdd: (product: Product) => void`; shows image, name (max 2 lines), pack size, ₹ price and an ADD `Pressable`.
+- Category screen uses `products.filter(product => product.categoryId === id)` and renders the matches with `ScrollView` + `map` (`key={product.id}`) in a 2-column grid, plus a product count.
+- ADD shows a product-specific "Cart coming soon" `Alert` — no cart state, counters or storage.
+- Unknown category handling from A3 is unchanged.
