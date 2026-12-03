@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Product } from '@/data/products';
@@ -9,15 +10,26 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
+  // If the remote image cannot load (e.g. no network), show a text fallback instead
+  const [imageFailed, setImageFailed] = useState(false);
+
   return (
     <View style={styles.card}>
       <View style={styles.imageWrapper}>
-        <Image
-          source={{ uri: product.image }}
-          style={styles.image}
-          resizeMode="cover"
-          accessibilityLabel={product.name}
-        />
+        {imageFailed ? (
+          <View style={styles.fallback} accessibilityLabel={`${product.name} image unavailable`}>
+            <Text style={styles.fallbackEmoji}>🛍️</Text>
+            <Text style={styles.fallbackText}>Image unavailable</Text>
+          </View>
+        ) : (
+          <Image
+            source={{ uri: product.image }}
+            style={styles.image}
+            resizeMode="cover"
+            accessibilityLabel={product.name}
+            onError={() => setImageFailed(true)}
+          />
+        )}
       </View>
 
       <Text style={styles.name} numberOfLines={2}>
@@ -58,6 +70,19 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  fallback: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fallbackEmoji: {
+    fontSize: 32,
+  },
+  fallbackText: {
+    fontSize: 11,
+    color: '#5B6270',
+    marginTop: 4,
   },
   name: {
     fontSize: 14,

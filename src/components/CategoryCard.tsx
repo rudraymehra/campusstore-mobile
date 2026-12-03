@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Category } from '@/data/categories';
@@ -8,6 +9,9 @@ type CategoryCardProps = {
 };
 
 export default function CategoryCard({ category, onPress }: CategoryCardProps) {
+  // If the remote image cannot load, show the category's first letter instead
+  const [imageFailed, setImageFailed] = useState(false);
+
   return (
     <Pressable
       // Pass a function, so onPress runs only when the card is tapped (not during render)
@@ -16,12 +20,19 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       accessibilityRole="button"
       accessibilityLabel={`Browse ${category.name}`}>
       <View style={styles.imageWrapper}>
-        <Image
-          source={{ uri: category.image }}
-          style={styles.image}
-          resizeMode="cover"
-          accessibilityLabel={`${category.name} category image`}
-        />
+        {imageFailed ? (
+          <View style={styles.fallback}>
+            <Text style={styles.fallbackLetter}>{category.name.charAt(0)}</Text>
+          </View>
+        ) : (
+          <Image
+            source={{ uri: category.image }}
+            style={styles.image}
+            resizeMode="cover"
+            accessibilityLabel={`${category.name} category image`}
+            onError={() => setImageFailed(true)}
+          />
+        )}
       </View>
 
       <Text style={styles.name} numberOfLines={2}>
@@ -53,6 +64,17 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  fallback: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1F3A5F',
+  },
+  fallbackLetter: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#F2B33D',
   },
   name: {
     fontSize: 13,

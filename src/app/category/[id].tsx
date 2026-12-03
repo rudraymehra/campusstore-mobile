@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -33,13 +33,48 @@ export default function CategoryScreen() {
     }
   };
 
+  // CASE 1: invalid id (e.g. /category/999) — a completely separate view, no FlatList
+  if (!category) {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <Stack.Screen options={{ title: 'Category' }} />
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundEmoji}>🧭</Text>
+          <Text style={styles.notFoundTitle}>Category not found</Text>
+          <Text style={styles.notFoundText}>
+            There is no CampusStore category with ID &quot;{id}&quot;. The link may be wrong or
+            the category may have been removed.
+          </Text>
+          <Pressable
+            onPress={goBackHome}
+            style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Back to Home">
+            <Text style={styles.homeButtonText}>Back to Home</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // CASE 2 (valid, has products) and CASE 3 (valid, zero products) are both handled by FlatList
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      {/* ?. avoids a crash when category is undefined, ?? gives a fallback title */}
+      {/* ?. and ?? keep the title safe even if category were missing */}
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
-      {category ? (
-        <ScrollView contentContainerStyle={styles.content}>
+      <FlatList
+        data={categoryProducts}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => (
+          <View style={styles.productWrapper}>
+            <ProductCard product={item} onAdd={handleAdd} />
+          </View>
+        )}
+        ListHeaderComponent={
           <View style={styles.hero}>
             <Image
               source={{ uri: category.image }}
@@ -50,45 +85,31 @@ export default function CategoryScreen() {
             <View style={styles.heroText}>
               <Text style={styles.heroLabel}>CATEGORY #{category.id}</Text>
               <Text style={styles.heroTitle}>{category.name}</Text>
-              <Text style={styles.heroCount}>{categoryProducts.length} products available</Text>
-            </View>
-          </View>
-
-          {categoryProducts.length > 0 ? (
-            <View style={styles.productGrid}>
-              {categoryProducts.map((product) => (
-                <View key={product.id} style={styles.productCell}>
-                  <ProductCard product={product} onAdd={handleAdd} />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.placeholderCard}>
-              <Text style={styles.placeholderEmoji}>📦</Text>
-              <Text style={styles.placeholderTitle}>No products yet</Text>
-              <Text style={styles.placeholderText}>
-                The {category.name} shelf is being stocked. Check back soon to browse items.
+              <Text style={styles.heroCount}>
+                {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}{' '}
+                available
               </Text>
             </View>
-          )}
-        </ScrollView>
-      ) : (
-        <View style={styles.notFound}>
-          <Text style={styles.notFoundEmoji}>🔍</Text>
-          <Text style={styles.notFoundTitle}>Category not found</Text>
-          <Text style={styles.notFoundText}>
-            We could not find a category with ID &quot;{id}&quot;. It may have been moved or
-            never existed.
-          </Text>
-          <Pressable
-            onPress={goBackHome}
-            style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Home">
-            <Text style={styles.homeButtonText}>Back to Home</Text>
-          </Pressable>
-        </View>
-      )}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyEmoji}>📦</Text>
+            <Text style={styles.emptyTitle}>No products here yet</Text>
+            <Text style={styles.emptyText}>
+              {category.name} is a real category, but its shelf is empty right now. New stock is
+              on the way — check back soon.
+            </Text>
+            <Pressable
+              onPress={goBackHome}
+              style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Browse other categories">
+              <Text style={styles.outlineButtonText}>Browse other categories</Text>
+            </Pressable>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -98,11 +119,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F7F5F0',
   },
-  content: {
-    padding: 20,
+
+  // FLATLIST
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 32,
+  },
+  row: {
+    gap: 12,
+    marginBottom: 12,
+  },
+  productWrapper: {
+    flex: 1, // two equal columns
   },
 
-  // VALID CATEGORY
+  // HEADER (ListHeaderComponent)
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -111,6 +143,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E3DED3',
     padding: 12,
+    marginBottom: 16,
   },
   heroImage: {
     width: 72,
@@ -139,42 +172,45 @@ const styles = StyleSheet.create({
     color: '#5B6270',
     marginTop: 2,
   },
-  productGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 16,
-    marginHorizontal: -6,
-  },
-  productCell: {
-    width: '50%',
-    paddingHorizontal: 6,
-    marginBottom: 12,
-  },
-  placeholderCard: {
+
+  // VALID BUT EMPTY (ListEmptyComponent)
+  emptyCard: {
     alignItems: 'center',
     backgroundColor: '#FFF4DC',
     borderRadius: 16,
     padding: 24,
-    marginTop: 20,
   },
-  placeholderEmoji: {
+  emptyEmoji: {
     fontSize: 36,
   },
-  placeholderTitle: {
+  emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#1F3A5F',
     marginTop: 8,
   },
-  placeholderText: {
+  emptyText: {
     fontSize: 14,
     lineHeight: 21,
     color: '#5B6270',
     textAlign: 'center',
     marginTop: 6,
   },
+  outlineButton: {
+    borderWidth: 1.5,
+    borderColor: '#1F3A5F',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 16,
+  },
+  outlineButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1F3A5F',
+  },
 
-  // INVALID CATEGORY
+  // INVALID ID (separate view)
   notFound: {
     flex: 1,
     justifyContent: 'center',
