@@ -25,6 +25,7 @@ npx expo lint      # lint
 | Tag | Milestone |
 |---|---|
 | `assignment-1` | Static home shell |
+| `assignment-2` | Controlled search + reusable category grid |
 
 ### Assignment 1 — Static home shell
 
@@ -33,3 +34,12 @@ npx expo lint      # lint
 - Search box with an informative placeholder (uncontrolled for now).
 - `ScrollView` with the "Shop by Category" title, intro text, a "How CampusStore works" card and a campus tip.
 - All styles in `StyleSheet.create`; `SafeAreaView` from `react-native-safe-area-context`; every piece of text is inside `<Text>`.
+
+### Assignment 2 — Controlled search + data-driven categories
+
+- Search is now a **controlled** `TextInput`: `searchQuery` state with `value` / `onChangeText`.
+- A ✕ clear button appears only when the input is non-empty; a "Searching for: …" preview appears only when `searchQuery.trim()` is non-empty (no filtering yet).
+- New `src/data/categories.ts` exports the `Category` type and 6 campus categories (Stationery, Snacks, Study Gear, Bottles & Flasks, Room Essentials, Lab Supplies).
+- New reusable `src/components/CategoryCard.tsx` — props `category: Category` and `onPress: (category: Category) => void`, accessible `Pressable` with image + name.
+- Home renders `categories.map(...)` with `key={category.id}` into a 3-column `flexWrap` grid.
+- Tapping a card shows an `Alert` with that category's name (navigation comes in A3).
