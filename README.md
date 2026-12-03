@@ -26,6 +26,7 @@ npx expo lint      # lint
 |---|---|
 | `assignment-1` | Static home shell |
 | `assignment-2` | Controlled search + reusable category grid |
+| `assignment-3` | Stack + Tabs + dynamic category detail screen |
 
 ### Assignment 1 — Static home shell
 
@@ -43,3 +44,13 @@ npx expo lint      # lint
 - New reusable `src/components/CategoryCard.tsx` — props `category: Category` and `onPress: (category: Category) => void`, accessible `Pressable` with image + name.
 - Home renders `categories.map(...)` with `key={category.id}` into a 3-column `flexWrap` grid.
 - Tapping a card shows an `Alert` with that category's name (navigation comes in A3).
+
+### Assignment 3 — Category navigation
+
+- Root `src/app/_layout.tsx` is now a **Stack** (navy header, white tint). The `(tabs)` group is one Stack screen with `headerShown: false`.
+- `src/app/(tabs)/_layout.tsx` keeps the existing native tab navigator (`AppTabs`) — Home and Explore moved into `(tabs)/`.
+- New dynamic route `src/app/category/[id].tsx` — one screen for every category (no per-category files).
+- Home uses `useRouter()` and `router.push({ pathname: '/category/[id]', params: { id: category.id } })` instead of the A2 alert.
+- Category screen reads the id with typed `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find(item => item.id === id)`.
+- Header title is `category?.name ?? 'Category'`; a valid category shows its name and a "Products coming next" placeholder.
+- Invalid ids such as `/category/999` show "Category not found" with a Back to Home button — no crash.

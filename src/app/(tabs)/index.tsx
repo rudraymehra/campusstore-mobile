@@ -1,6 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StatusBar,
@@ -15,6 +15,9 @@ import CategoryCard from '@/components/CategoryCard';
 import { categories, type Category } from '@/data/categories';
 
 export default function HomeScreen() {
+  // Hooks are called at the top level of the component, never inside a handler
+  const router = useRouter();
+
   // Controlled input: the TextInput always shows whatever is stored in searchQuery
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -22,9 +25,12 @@ export default function HomeScreen() {
     setSearchQuery('');
   };
 
-  // Navigation is not in scope yet, so a tap just confirms which category was chosen
+  // Open the one dynamic category screen, passing the tapped category's id
   const handleCategoryPress = (category: Category) => {
-    Alert.alert(category.name, `You selected ${category.name}. Products are coming soon!`);
+    router.push({
+      pathname: '/category/[id]',
+      params: { id: category.id },
+    });
   };
 
   return (
